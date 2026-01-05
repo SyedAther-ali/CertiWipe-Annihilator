@@ -293,35 +293,9 @@ This is a portfolio/internship project. For improvements:
 MIT License - See LICENSE file for details
 
 ## 👤 Author
+Syed Ather Ali
 
-Developed as a demonstration project showcasing:
-- Full-stack web development
-- Real-time communication systems
-- Security-aware application design
-- Enterprise application architecture
-- Cross-platform compatibility
 
-## 🎯 Future Enhancements
-
-Potential improvements for production use:
-- [ ] Database integration (PostgreSQL/MySQL)
-- [ ] Role-based access control (RBAC)
-- [ ] Email notifications
-- [ ] Scheduled wipe operations
-- [ ] Advanced reporting and analytics
-- [ ] Multi-user support
-- [ ] API authentication (JWT tokens)
-- [ ] Docker containerization
-- [ ] Kubernetes deployment support
-- [ ] Advanced encryption for data in transit
-
-## 📞 Support
-
-For questions or issues:
-- Review the documentation
-- Check audit logs for error details
-- Verify network connectivity
-- Ensure all dependencies are installed
 
 ---
 

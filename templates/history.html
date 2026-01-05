@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+
+{% block title %}History - CertiWipe{% endblock %}
+
+{% block extra_css %}
+<style>
+    .filters {
+        display: flex;
+        gap: 15px;
+        margin-bottom: 25px;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+    .filter-group {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+    }
+    .filter-group label {
+        color: var(--text-muted);
+        font-size: 0.9em;
+    }
+    select, input {
+        background: rgba(0, 0, 0, 0.5);
+        border: 1px solid var(--border-color);
+        color: var(--text-color);
+        padding: 8px 12px;
+        border-radius: 5px;
+        font-family: var(--font-body);
+    }
+    select:focus, input:focus {
+        outline: none;
+        border-color: var(--neon-cyan);
+        box-shadow: 0 0 10px rgba(0, 255, 255, 0.3);
+    }
+    .log-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+    }
+    .log-table th {
+        background: rgba(0, 255, 255, 0.1);
+        color: var(--neon-cyan);
+        padding: 15px;
+        text-align: left;
+        border-bottom: 2px solid var(--border-color);
+        font-weight: 600;
+    }
+    .log-table td {
+        padding: 15px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-color);
+    }
+    .log-table tr:hover {
+        background: rgba(0, 255, 255, 0.05);
+    }
+    .event-badge {
+        display: inline-block;
+        padding: 5px 12px;
+        border-radius: 12px;
+        font-size: 0.85em;
+        font-weight: 500;
+    }
+    .badge-login { background: rgba(67, 160, 71, 0.2); color: #4caf50; border: 1px solid #4caf50; }
+    .badge-logout { background: rgba(158, 158, 158, 0.2); color: #9e9e9e; border: 1px solid #9e9e9e; }
+    .badge-wipe { background: rgba(255, 152, 0, 0.2); color: #ff9800; border: 1px solid #ff9800; }
+    .badge-complete { background: rgba(156, 39, 176, 0.2); color: #9c27b0; border: 1px solid #9c27b0; }
+    .badge-failed { background: rgba(244, 67, 54, 0.2); color: #f44336; border: 1px solid #f44336; }
+    .badge-connected { background: rgba(33, 150, 243, 0.2); color: #2196f3; border: 1px solid #2196f3; }
+    .badge-disconnected { background: rgba(158, 158, 158, 0.2); color: #9e9e9e; border: 1px solid #9e9e9e; }
+    .badge-export { background: rgba(0, 255, 255, 0.2); color: var(--neon-cyan); border: 1px solid var(--neon-cyan); }
+    .details {
+        color: var(--text-muted);
+        font-size: 0.9em;
+        margin-top: 5px;
+    }
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        color: var(--text-muted);
+    }
+    .empty-state i {
+        font-size: 4em;
+        margin-bottom: 20px;
+        color: var(--border-color);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header fade-in">
+    <h1><i class="fas fa-history"></i> Audit Log History</h1>
+    <p>Complete operation history and audit trail</p>
+</div>
+
+<div class="card fade-in">
+    <div class="filters">
+        <div class="filter-group">
+            <label for="eventFilter">Event Type:</label>
+            <select id="eventFilter" onchange="filterLogs()">
+                <option value="">All Events</option>
+                <option value="login">Login</option>
+                <option value="logout">Logout</option>
+                <option value="wipe_initiated">Wipe Initiated</option>
+                <option value="wipe_completed">Wipe Completed</option>
+                <option value="wipe_failed">Wipe Failed</option>
+                <option value="agent_connected">Agent Connected</option>
+                <option value="agent_disconnected">Agent Disconnected</option>
+                <option value="export_audit">Export</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label for="limitFilter">Limit:</label>
+            <select id="limitFilter" onchange="filterLogs()">
+                <option value="50">Last 50</option>
+                <option value="100" selected>Last 100</option>
+                <option value="200">Last 200</option>
+                <option value="500">Last 500</option>
+            </select>
+        </div>
+        <div style="margin-left: auto;">
+            <a href="/api/export-audit" class="btn">
+                <i class="fas fa-download"></i> Export All Logs
+            </a>
+        </div>
+    </div>
+
+    <div id="logContainer">
+        <div class="empty-state">
+            <i class="fas fa-spinner fa-spin"></i>
+            <p>Loading audit log...</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function getBadgeClass(eventType) {
+        const badges = {
+            'login': 'badge-login',
+            'logout': 'badge-logout',
+            'wipe_initiated': 'badge-wipe',
+            'wipe_completed': 'badge-complete',
+            'wipe_failed': 'badge-failed',
+            'agent_connected': 'badge-connected',
+            'agent_disconnected': 'badge-disconnected',
+            'export_audit': 'badge-export'
+        };
+        return badges[eventType] || 'badge-login';
+    }
+
+    function formatTimestamp(timestamp) {
+        const date = new Date(timestamp);
+        return date.toLocaleString();
+    }
+
+    function renderLogs(logs) {
+        const container = document.getElementById('logContainer');
+        if (logs.length === 0) {
+            container.innerHTML = `
+                <div class="empty-state">
+                    <i class="fas fa-inbox"></i>
+                    <p>No log entries found</p>
+                </div>
+            `;
+            return;
+        }
+
+        let html = '<table class="log-table"><thead><tr>';
+        html += '<th>Timestamp</th><th>Event Type</th><th>User</th><th>Details</th>';
+        html += '</tr></thead><tbody>';
+
+        logs.reverse().forEach(log => {
+            const badgeClass = getBadgeClass(log.event_type);
+            let detailsHtml = '';
+            if (log.details) {
+                if (typeof log.details === 'object') {
+                    detailsHtml = Object.entries(log.details)
+                        .map(([key, val]) => `<strong>${key}:</strong> ${val}`)
+                        .join(', ');
+                } else {
+                    detailsHtml = log.details;
+                }
+            }
+
+            html += `<tr>
+                <td>${formatTimestamp(log.timestamp)}</td>
+                <td><span class="event-badge ${badgeClass}">${log.event_type.replace('_', ' ').toUpperCase()}</span></td>
+                <td>${log.user || 'system'}</td>
+                <td><div class="details">${detailsHtml || 'N/A'}</div></td>
+            </tr>`;
+        });
+
+        html += '</tbody></table>';
+        container.innerHTML = html;
+    }
+
+    function filterLogs() {
+        const eventType = document.getElementById('eventFilter').value;
+        const limit = document.getElementById('limitFilter').value;
+        
+        let url = '/api/audit-log?limit=' + limit;
+        if (eventType) {
+            url += '&event_type=' + eventType;
+        }
+
+        fetch(url)
+            .then(r => r.json())
+            .then(data => renderLogs(data))
+            .catch(e => {
+                console.error('Error loading logs:', e);
+                document.getElementById('logContainer').innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <p>Error loading logs. Please try again.</p>
+                    </div>
+                `;
+            });
+    }
+
+    // Load logs on page load
+    filterLogs();
+    
+    // Auto-refresh every 10 seconds
+    setInterval(filterLogs, 10000);
+</script>
+{% endblock %}
+

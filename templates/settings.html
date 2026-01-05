@@ -1,0 +1,267 @@
+{% extends "base.html" %}
+
+{% block title %}Settings - CertiWipe{% endblock %}
+
+{% block extra_css %}
+<style>
+    .settings-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+        gap: 25px;
+    }
+    .setting-section {
+        background: rgba(0, 0, 0, 0.3);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        padding: 25px;
+    }
+    .setting-section h3 {
+        color: var(--neon-cyan);
+        margin-bottom: 20px;
+        font-size: 1.3em;
+        border-bottom: 1px solid var(--border-color);
+        padding-bottom: 10px;
+    }
+    .setting-item {
+        margin-bottom: 20px;
+    }
+    .setting-item label {
+        display: block;
+        color: var(--text-color);
+        margin-bottom: 8px;
+        font-weight: 500;
+    }
+    .setting-item input, .setting-item select {
+        width: 100%;
+        background: rgba(0, 0, 0, 0.5);
+        border: 1px solid var(--border-color);
+        color: var(--text-color);
+        padding: 10px;
+        border-radius: 5px;
+        font-family: var(--font-body);
+    }
+    .setting-item input:focus, .setting-item select:focus {
+        outline: none;
+        border-color: var(--neon-cyan);
+        box-shadow: 0 0 10px rgba(0, 255, 255, 0.3);
+    }
+    .setting-item .help-text {
+        color: var(--text-muted);
+        font-size: 0.85em;
+        margin-top: 5px;
+    }
+    .info-box {
+        background: rgba(0, 255, 255, 0.1);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 15px;
+        margin-top: 20px;
+    }
+    .info-box i {
+        color: var(--neon-cyan);
+        margin-right: 10px;
+    }
+    .status-indicator {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        margin-right: 8px;
+    }
+    .status-online { background: #4caf50; box-shadow: 0 0 10px #4caf50; }
+    .status-offline { background: #f44336; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header fade-in">
+    <h1><i class="fas fa-cog"></i> Settings & Configuration</h1>
+    <p>System configuration and preferences</p>
+</div>
+
+<div class="settings-grid fade-in">
+    <div class="setting-section">
+        <h3><i class="fas fa-user-shield"></i> Security Settings</h3>
+        
+        <div class="setting-item">
+            <label>Current Username</label>
+            <input type="text" value="admin" disabled>
+            <div class="help-text">Username cannot be changed from the web interface</div>
+        </div>
+
+        <div class="setting-item">
+            <label>Session Timeout</label>
+            <select>
+                <option>30 minutes</option>
+                <option selected>1 hour</option>
+                <option>2 hours</option>
+                <option>4 hours</option>
+                <option>Never (until logout)</option>
+            </select>
+            <div class="help-text">Auto-logout after inactivity period</div>
+        </div>
+
+        <div class="info-box">
+            <i class="fas fa-info-circle"></i>
+            <strong>Note:</strong> To change admin credentials, set environment variables ADMIN_USERNAME and ADMIN_PASSWORD before starting the server.
+        </div>
+    </div>
+
+    <div class="setting-section">
+        <h3><i class="fas fa-server"></i> Server Configuration</h3>
+        
+        <div class="setting-item">
+            <label>Server Port</label>
+            <input type="text" value="5000" disabled>
+            <div class="help-text">Configure via PORT environment variable</div>
+        </div>
+
+        <div class="setting-item">
+            <label>Auto-Refresh Interval</label>
+            <select id="refreshInterval">
+                <option value="5000">5 seconds</option>
+                <option value="10000" selected>10 seconds</option>
+                <option value="30000">30 seconds</option>
+                <option value="60000">1 minute</option>
+            </select>
+            <div class="help-text">Dashboard statistics refresh rate</div>
+        </div>
+
+        <div class="setting-item">
+            <label>Log Retention</label>
+            <select>
+                <option>Last 500 entries</option>
+                <option selected>Last 1000 entries</option>
+                <option>Last 5000 entries</option>
+                <option>Unlimited (not recommended)</option>
+            </select>
+            <div class="help-text">Maximum audit log entries to keep in memory</div>
+        </div>
+    </div>
+
+    <div class="setting-section">
+        <h3><i class="fas fa-bell"></i> Notifications</h3>
+        
+        <div class="setting-item">
+            <label>
+                <input type="checkbox" checked style="width: auto; margin-right: 8px;">
+                Agent Connection Notifications
+            </label>
+            <div class="help-text">Show toast notifications when agents connect/disconnect</div>
+        </div>
+
+        <div class="setting-item">
+            <label>
+                <input type="checkbox" checked style="width: auto; margin-right: 8px;">
+                Wipe Completion Notifications
+            </label>
+            <div class="help-text">Notify when wipe operations complete or fail</div>
+        </div>
+
+        <div class="setting-item">
+            <label>
+                <input type="checkbox" style="width: auto; margin-right: 8px;">
+                Sound Alerts
+            </label>
+            <div class="help-text">Play sound on important events (coming soon)</div>
+        </div>
+    </div>
+
+    <div class="setting-section">
+        <h3><i class="fas fa-chart-bar"></i> Display Preferences</h3>
+        
+        <div class="setting-item">
+            <label>Theme</label>
+            <select>
+                <option selected>Cyberpunk (Default)</option>
+                <option disabled>Dark Mode</option>
+                <option disabled>Light Mode</option>
+            </select>
+            <div class="help-text">Visual theme for the dashboard</div>
+        </div>
+
+        <div class="setting-item">
+            <label>Date Format</label>
+            <select>
+                <option selected>Local (MM/DD/YYYY HH:MM:SS)</option>
+                <option>ISO 8601 (YYYY-MM-DD HH:MM:SS)</option>
+                <option>Relative (2 minutes ago)</option>
+            </select>
+            <div class="help-text">Timestamp display format</div>
+        </div>
+
+        <div class="setting-item">
+            <label>Default Wipe Method</label>
+            <select>
+                <option selected>Quick (1 Pass)</option>
+                <option>Secure (3 Passes)</option>
+                <option>DoD 5220.22-M (7 Passes)</option>
+                <option>Gutmann (35 Passes)</option>
+            </select>
+            <div class="help-text">Default selection when initiating wipe</div>
+        </div>
+    </div>
+</div>
+
+<div class="card fade-in" style="margin-top: 30px;">
+    <h2><i class="fas fa-database"></i> System Information</h2>
+    <div class="settings-grid" style="margin-top: 20px;">
+        <div>
+            <strong style="color: var(--neon-cyan);">Python Version:</strong>
+            <span id="pythonVersion" style="color: var(--text-muted); margin-left: 10px;">Loading...</span>
+        </div>
+        <div>
+            <strong style="color: var(--neon-cyan);">Flask Version:</strong>
+            <span id="flaskVersion" style="color: var(--text-muted); margin-left: 10px;">Loading...</span>
+        </div>
+        <div>
+            <strong style="color: var(--neon-cyan);">Server Status:</strong>
+            <span class="status-indicator status-online"></span>
+            <span style="color: var(--text-muted);">Online</span>
+        </div>
+        <div>
+            <strong style="color: var(--neon-cyan);">Uptime:</strong>
+            <span style="color: var(--text-muted); margin-left: 10px;">Since server start</span>
+        </div>
+    </div>
+</div>
+
+<div class="card fade-in" style="margin-top: 30px; background: rgba(244, 67, 54, 0.1); border-color: rgba(244, 67, 54, 0.3);">
+    <h2 style="color: #f44336;"><i class="fas fa-exclamation-triangle"></i> Danger Zone</h2>
+    <p style="color: var(--text-muted); margin: 20px 0;">
+        These actions are irreversible. Use with caution.
+    </p>
+    <div style="display: flex; gap: 15px;">
+        <button class="btn" style="border-color: #f44336; color: #f44336;" onclick="clearLogs()">
+            <i class="fas fa-trash"></i> Clear Audit Logs
+        </button>
+        <button class="btn" style="border-color: #f44336; color: #f44336;" onclick="resetStats()">
+            <i class="fas fa-redo"></i> Reset Statistics
+        </button>
+    </div>
+    <div class="help-text" style="margin-top: 15px;">
+        Note: These actions only affect the current session. Restarting the server will reset all data.
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function clearLogs() {
+        if (confirm('Are you sure you want to clear all audit logs? This action cannot be undone.')) {
+            alert('Log clearing would be implemented with a backend endpoint. For now, restart the server to clear logs.');
+        }
+    }
+
+    function resetStats() {
+        if (confirm('Are you sure you want to reset all statistics? This action cannot be undone.')) {
+            alert('Statistics reset would be implemented with a backend endpoint. For now, restart the server to reset stats.');
+        }
+    }
+
+    // These would normally be fetched from the server
+    document.getElementById('pythonVersion').textContent = '3.x';
+    document.getElementById('flaskVersion').textContent = '3.x';
+</script>
+{% endblock %}
+

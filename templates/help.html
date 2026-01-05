@@ -1,0 +1,328 @@
+{% extends "base.html" %}
+
+{% block title %}Help & Documentation - CertiWipe{% endblock %}
+
+{% block extra_css %}
+<style>
+    .help-section {
+        margin-bottom: 40px;
+    }
+    .help-section h2 {
+        color: var(--neon-cyan);
+        margin-bottom: 20px;
+        font-size: 1.8em;
+        border-bottom: 2px solid var(--border-color);
+        padding-bottom: 10px;
+    }
+    .faq-item {
+        background: rgba(0, 0, 0, 0.3);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 20px;
+        margin-bottom: 15px;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    .faq-item:hover {
+        border-color: var(--neon-cyan);
+        box-shadow: 0 0 15px rgba(0, 255, 255, 0.2);
+    }
+    .faq-question {
+        color: var(--neon-cyan);
+        font-weight: 600;
+        margin-bottom: 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .faq-answer {
+        color: var(--text-muted);
+        line-height: 1.8;
+        display: none;
+        margin-top: 15px;
+        padding-top: 15px;
+        border-top: 1px solid var(--border-color);
+    }
+    .faq-item.active .faq-answer {
+        display: block;
+    }
+    .faq-item.active .faq-toggle {
+        transform: rotate(180deg);
+    }
+    .faq-toggle {
+        transition: transform 0.3s;
+        color: var(--neon-cyan);
+    }
+    .step-list {
+        list-style: none;
+        counter-reset: step-counter;
+    }
+    .step-list li {
+        counter-increment: step-counter;
+        margin-bottom: 20px;
+        padding-left: 50px;
+        position: relative;
+        color: var(--text-color);
+        line-height: 1.8;
+    }
+    .step-list li::before {
+        content: counter(step-counter);
+        position: absolute;
+        left: 0;
+        top: 0;
+        background: var(--neon-cyan);
+        color: #000;
+        width: 35px;
+        height: 35px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        font-family: var(--font-header);
+    }
+    .code-block {
+        background: #000;
+        border: 1px solid var(--border-color);
+        border-radius: 5px;
+        padding: 15px;
+        margin: 15px 0;
+        font-family: 'Courier New', monospace;
+        color: #0f0;
+        overflow-x: auto;
+    }
+    .warning-box {
+        background: rgba(255, 152, 0, 0.1);
+        border: 1px solid rgba(255, 152, 0, 0.3);
+        border-radius: 8px;
+        padding: 15px;
+        margin: 20px 0;
+    }
+    .warning-box i {
+        color: #ff9800;
+        margin-right: 10px;
+    }
+    .info-box {
+        background: rgba(0, 255, 255, 0.1);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 15px;
+        margin: 20px 0;
+    }
+    .info-box i {
+        color: var(--neon-cyan);
+        margin-right: 10px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header fade-in">
+    <h1><i class="fas fa-question-circle"></i> Help & Documentation</h1>
+    <p>Complete guide to using CertiWipe</p>
+</div>
+
+<div class="help-section fade-in">
+    <h2><i class="fas fa-rocket"></i> Quick Start Guide</h2>
+    <div class="card">
+        <ol class="step-list">
+            <li>
+                <strong>Start the Server</strong><br>
+                Run <code style="background: rgba(0,255,255,0.1); padding: 2px 6px; border-radius: 3px;">python server.py</code> 
+                in your terminal. The server will start on port 5000.
+            </li>
+            <li>
+                <strong>Login to Dashboard</strong><br>
+                Open your browser and navigate to <code style="background: rgba(0,255,255,0.1); padding: 2px 6px; border-radius: 3px;">http://127.0.0.1:5000</code>. 
+                Use the default credentials: <strong>admin</strong> / <strong>admin123</strong>
+            </li>
+            <li>
+                <strong>Configure Agent</strong><br>
+                Edit <code style="background: rgba(0,255,255,0.1); padding: 2px 6px; border-radius: 3px;">agent.py</code> and set 
+                <code style="background: rgba(0,255,255,0.1); padding: 2px 6px; border-radius: 3px;">SERVER_URL</code> to your server address.
+            </li>
+            <li>
+                <strong>Start Agent</strong><br>
+                Run <code style="background: rgba(0,255,255,0.1); padding: 2px 6px; border-radius: 3px;">python agent.py</code> 
+                on the machine you want to manage. The agent will automatically connect to the server.
+            </li>
+            <li>
+                <strong>Monitor & Control</strong><br>
+                Once connected, you'll see the agent in your dashboard. Select a wipe method and initiate operations as needed.
+            </li>
+        </ol>
+    </div>
+</div>
+
+<div class="help-section fade-in">
+    <h2><i class="fas fa-question"></i> Frequently Asked Questions</h2>
+    
+    <div class="faq-item" onclick="this.classList.toggle('active')">
+        <div class="faq-question">
+            <span>What are the different wipe methods available?</span>
+            <i class="fas fa-chevron-down faq-toggle"></i>
+        </div>
+        <div class="faq-answer">
+            CertiWipe supports four wipe algorithms:
+            <ul style="margin-top: 10px; margin-left: 30px; color: var(--text-muted);">
+                <li><strong>Quick (1 Pass):</strong> Fast single-pass overwrite. Suitable for quick cleanup.</li>
+                <li><strong>Secure (3 Passes):</strong> Three-pass overwrite for better security.</li>
+                <li><strong>DoD 5220.22-M (7 Passes):</strong> Department of Defense standard for secure deletion.</li>
+                <li><strong>Gutmann (35 Passes):</strong> Maximum security multi-pass algorithm for highly sensitive data.</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="faq-item" onclick="this.classList.toggle('active')">
+        <div class="faq-question">
+            <span>Is it safe to use on Windows?</span>
+            <i class="fas fa-chevron-down faq-toggle"></i>
+        </div>
+        <div class="faq-answer">
+            The agent can connect and report drive information on Windows, but the <code>shred</code> command 
+            (used for wiping) is Linux-only. For production Windows wiping, you would need to implement 
+            Windows-specific utilities. This demo uses <code>dummy_disk.img</code> for safe testing.
+        </div>
+    </div>
+
+    <div class="faq-item" onclick="this.classList.toggle('active')">
+        <div class="faq-question">
+            <span>How do I change the admin password?</span>
+            <i class="fas fa-chevron-down faq-toggle"></i>
+        </div>
+        <div class="faq-answer">
+            Set the <code>ADMIN_PASSWORD</code> environment variable before starting the server:
+            <div class="code-block">export ADMIN_PASSWORD=your-secure-password</div>
+            Or on Windows:
+            <div class="code-block">set ADMIN_PASSWORD=your-secure-password</div>
+        </div>
+    </div>
+
+    <div class="faq-item" onclick="this.classList.toggle('active')">
+        <div class="faq-question">
+            <span>Can I deploy this to production?</span>
+            <i class="fas fa-chevron-down faq-toggle"></i>
+        </div>
+        <div class="faq-answer">
+            Yes! CertiWipe is designed to be deployment-ready. Key steps:
+            <ul style="margin-top: 10px; margin-left: 30px; color: var(--text-muted);">
+                <li>Change default credentials using environment variables</li>
+                <li>Set a strong SECRET_KEY for session encryption</li>
+                <li>Enable HTTPS/TLS encryption</li>
+                <li>Configure firewall rules to restrict access</li>
+                <li>Deploy to Render, Railway, or your preferred platform</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="faq-item" onclick="this.classList.toggle('active')">
+        <div class="faq-question">
+            <span>What data is stored in the audit log?</span>
+            <i class="fas fa-chevron-down faq-toggle"></i>
+        </div>
+        <div class="faq-answer">
+            The audit log tracks all important events including:
+            <ul style="margin-top: 10px; margin-left: 30px; color: var(--text-muted);">
+                <li>User logins and logouts</li>
+                <li>Agent connections and disconnections</li>
+                <li>Wipe operations (initiated, completed, failed)</li>
+                <li>Export operations</li>
+                <li>All entries include timestamps and user attribution</li>
+            </ul>
+            You can export the complete audit log as JSON for compliance reporting.
+        </div>
+    </div>
+
+    <div class="faq-item" onclick="this.classList.toggle('active')">
+        <div class="faq-question">
+            <span>How do I monitor multiple agents?</span>
+            <i class="fas fa-chevron-down faq-toggle"></i>
+        </div>
+        <div class="faq-answer">
+            CertiWipe supports unlimited concurrent agents. Simply run the agent script on multiple machines, 
+            all configured to point to the same server. Each agent will appear as a separate card in the 
+            dashboard, and you can monitor and control them independently.
+        </div>
+    </div>
+</div>
+
+<div class="help-section fade-in">
+    <h2><i class="fas fa-book"></i> Key Features</h2>
+    <div class="card">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
+            <div>
+                <h3 style="color: var(--neon-cyan); margin-bottom: 10px;"><i class="fas fa-shield-alt"></i> Security</h3>
+                <ul style="color: var(--text-muted); line-height: 2;">
+                    <li>Secure authentication</li>
+                    <li>Session management</li>
+                    <li>Complete audit logging</li>
+                    <li>User attribution</li>
+                </ul>
+            </div>
+            <div>
+                <h3 style="color: var(--neon-cyan); margin-bottom: 10px;"><i class="fas fa-bolt"></i> Real-Time</h3>
+                <ul style="color: var(--text-muted); line-height: 2;">
+                    <li>Live agent monitoring</li>
+                    <li>Progress tracking</li>
+                    <li>Instant notifications</li>
+                    <li>WebSocket communication</li>
+                </ul>
+            </div>
+            <div>
+                <h3 style="color: var(--neon-cyan); margin-bottom: 10px;"><i class="fas fa-chart-bar"></i> Analytics</h3>
+                <ul style="color: var(--text-muted); line-height: 2;">
+                    <li>Statistics dashboard</li>
+                    <li>Audit log viewing</li>
+                    <li>Export capabilities</li>
+                    <li>Operation history</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="help-section fade-in">
+    <h2><i class="fas fa-exclamation-triangle"></i> Important Notes</h2>
+    
+    <div class="warning-box">
+        <i class="fas fa-exclamation-triangle"></i>
+        <strong>Data Destruction Warning:</strong> Wipe operations are <strong>irreversible</strong>. 
+        Always verify the target before initiating a wipe. Use test files (dummy_disk.img) for development and testing.
+    </div>
+
+    <div class="info-box">
+        <i class="fas fa-info-circle"></i>
+        <strong>Testing:</strong> For safe testing, create a test file using:
+        <div class="code-block">fsutil file createnew dummy_disk.img 10485760</div>
+        (Windows) or use <code>dd</code> on Linux. The agent is configured to use this file for demo purposes.
+    </div>
+
+    <div class="info-box">
+        <i class="fas fa-lock"></i>
+        <strong>Security:</strong> Always change default credentials before deploying to production. 
+        Use strong passwords and enable HTTPS for production deployments.
+    </div>
+</div>
+
+<div class="help-section fade-in">
+    <h2><i class="fas fa-code"></i> API Reference</h2>
+    <div class="card">
+        <h3 style="color: var(--neon-cyan); margin-bottom: 15px;">REST Endpoints</h3>
+        <div style="color: var(--text-muted); line-height: 2;">
+            <div><code style="color: var(--neon-cyan);">GET /api/statistics</code> - Get system statistics</div>
+            <div><code style="color: var(--neon-cyan);">GET /api/audit-log</code> - Get audit log entries</div>
+            <div><code style="color: var(--neon-cyan);">GET /api/export-audit</code> - Export audit log as JSON</div>
+        </div>
+        
+        <h3 style="color: var(--neon-cyan); margin-top: 30px; margin-bottom: 15px;">WebSocket Events</h3>
+        <div style="color: var(--text-muted); line-height: 2;">
+            <div><code style="color: var(--neon-cyan);">update_agent_list</code> - Agent list updates</div>
+            <div><code style="color: var(--neon-cyan);">agent_status_update</code> - Status changes</div>
+            <div><code style="color: var(--neon-cyan);">agent_log_update</code> - Real-time logs</div>
+            <div><code style="color: var(--neon-cyan);">drive_info_update</code> - Drive information</div>
+            <div><code style="color: var(--neon-cyan);">wipe_metrics_update</code> - Operation metrics</div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

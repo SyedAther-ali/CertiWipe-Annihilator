@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>CertiWipe Annihilator</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #0d0221, #0c1844);
+            --surface-color: rgba(20, 10, 60, 0.6);
+            --border-color: rgba(0, 255, 255, 0.3);
+            --neon-cyan: #00ffff;
+            --neon-magenta: #ff00ff;
+            --text-color: #e0e0e0;
+            --text-muted: #8a93a5;
+            --font-header: 'Orbitron', sans-serif;
+            --font-body: 'Roboto Mono', monospace;
+        }
+        *, *::before, *::after { box-sizing: border-box; }
+        body { font-family: var(--font-body); background: var(--bg-gradient) no-repeat fixed; color: var(--text-color); margin: 0; padding: 0; }
+        .navbar {
+            background: rgba(20, 10, 60, 0.9);
+            border-bottom: 1px solid var(--border-color);
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 2px 20px rgba(0, 255, 255, 0.1);
+            margin-bottom: 30px;
+        }
+        .nav-brand {
+            font-family: var(--font-header);
+            font-size: 1.5em;
+            color: #fff;
+            text-shadow: 0 0 10px var(--neon-cyan);
+            text-decoration: none;
+        }
+        .nav-links {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+        .nav-link {
+            color: var(--text-color);
+            text-decoration: none;
+            padding: 8px 16px;
+            border-radius: 5px;
+            transition: all 0.3s;
+            font-size: 0.95em;
+        }
+        .nav-link:hover, .nav-link.active {
+            background: rgba(0, 255, 255, 0.2);
+            color: var(--neon-cyan);
+            box-shadow: 0 0 10px rgba(0, 255, 255, 0.3);
+        }
+        .nav-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .header-btn {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--neon-cyan);
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-family: var(--font-body);
+            text-decoration: none;
+            transition: all 0.3s;
+            font-size: 0.9em;
+        }
+        .header-btn:hover {
+            background: var(--neon-cyan);
+            color: #000;
+            box-shadow: 0 0 15px var(--neon-cyan);
+        }
+        .container-wrapper { padding: 24px; }
+        .header { text-align: center; margin-bottom: 32px; }
+        .header h1 { font-family: var(--font-header); font-size: 3em; color: #fff; text-shadow: 0 0 5px var(--neon-cyan), 0 0 10px var(--neon-cyan); margin: 0; }
+        .stats-panel { margin-top: 20px; padding: 15px; background: rgba(0,0,0,0.3); border-radius: 5px; border: 1px solid var(--border-color); }
+        .stats-panel h3 { color: var(--neon-cyan); margin-top: 0; font-size: 1em; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; }
+        .stat-item { display: flex; justify-content: space-between; padding: 8px 0; font-size: 0.9em; }
+        .stat-label { color: var(--text-muted); }
+        .stat-value { color: var(--neon-cyan); font-weight: bold; }
+        .main-grid { display: grid; grid-template-columns: 300px 1fr; gap: 24px; max-width: 1800px; margin: auto; }
+        .sidebar, .agent-card, .modal-content { background-color: var(--surface-color); border: 1px solid var(--border-color); backdrop-filter: blur(10px); border-radius: 8px; box-shadow: 0 0 20px rgba(0, 255, 255, 0.1); }
+        .sidebar { padding: 20px; height: fit-content; }
+        .sidebar h2 { font-family: var(--font-header); color: var(--neon-cyan); text-align: center; margin-top: 0; border-bottom: 1px solid var(--border-color); padding-bottom: 16px; }
+        .control-group label { display: block; margin-bottom: 12px; background: rgba(0,0,0,0.2); padding: 10px; border-radius: 4px; cursor: pointer; transition: background 0.2s; }
+        .control-group label:hover, .control-group input:checked + span { background: rgba(0, 255, 255, 0.1); }
+        #dashboard { display: grid; grid-template-columns: repeat(auto-fill, minmax(450px, 1fr)); gap: 24px; }
+        .agent-card { padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+        .agent-header h3 { margin: 0; font-size: 1.2em; color: var(--neon-cyan); }
+        .agent-info { font-size: 0.9em; color: var(--text-muted); }
+        .agent-info i { margin-right: 8px; }
+        .status { padding: 4px 12px; border-radius: 16px; font-weight: 500; text-transform: capitalize; font-size: 0.9em; color: #fff; }
+        .status.online { background-color: #43a047; }
+        .status.wiping { background-color: #fdd835; color: #000; animation: pulse 1.5s infinite; }
+        .status.complete { background-color: var(--neon-magenta); }
+        .status.error, .status.cancelled { background-color: #e53935; }
+        .metrics { display: flex; justify-content: space-between; font-size: 0.9em; }
+        .progress-bar-container { width: 100%; background-color: #111; border-radius: 5px; overflow: hidden; height: 12px; }
+        .progress-bar { width: 0%; height: 100%; background: linear-gradient(90deg, var(--neon-magenta), var(--neon-cyan)); transition: width 0.4s ease; }
+        .button-group { display: flex; gap: 12px; }
+        .button { background: transparent; border: 1px solid var(--border-color); color: var(--neon-cyan); padding: 10px; border-radius: 5px; font-size: 1em; cursor: pointer; flex-grow: 1; transition: all 0.2s; font-family: var(--font-body); font-weight: 500; }
+        .button:hover:not(:disabled) { background: var(--neon-cyan); color: #000; box-shadow: 0 0 10px var(--neon-cyan); }
+        .button:disabled { border-color: #444; color: #444; cursor: not-allowed; }
+        .cancel-button { display: none; }
+        .log-viewer { background: #000; border-radius: 5px; padding: 12px; font-size: 0.8em; height: 150px; overflow-y: auto; white-space: pre-wrap; color: #0f0; border: 1px solid #333; }
+        .drives-list { font-size: 0.9em; color: var(--text-muted); }
+        /* Modal & Toast Styles */
+        .modal { position: fixed; z-index: 100; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.7); display: none; align-items: center; justify-content: center; }
+        .modal-content { padding: 30px; width: 500px; text-align: center; }
+        .modal-content h2 { color: var(--neon-magenta); }
+        .modal-content input { background: #111; border: 1px solid var(--border-color); color: #fff; padding: 10px; width: 100%; margin: 16px 0; border-radius: 4px; font-family: var(--font-body); }
+        #toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 101; }
+        .toast { background: var(--surface-color); border-left: 4px solid var(--neon-cyan); padding: 16px; border-radius: 4px; margin-bottom: 10px; opacity: 0; transform: translateY(100px); animation: fadeIn 0.5s forwards; }
+        @keyframes fadeIn { to { opacity: 1; transform: translateY(0); } }
+        @keyframes pulse { 50% { opacity: 0.7; } }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <a href="/" class="nav-brand">CertiWipe</a>
+        <div class="nav-links">
+            <a href="/" class="nav-link active">
+                <i class="fas fa-dashboard"></i> Dashboard
+            </a>
+            <a href="/about" class="nav-link">
+                <i class="fas fa-info-circle"></i> About
+            </a>
+            <a href="/history" class="nav-link">
+                <i class="fas fa-history"></i> History
+            </a>
+            <a href="/settings" class="nav-link">
+                <i class="fas fa-cog"></i> Settings
+            </a>
+            <a href="/help" class="nav-link">
+                <i class="fas fa-question-circle"></i> Help
+            </a>
+        </div>
+        <div class="nav-actions">
+            <a href="/logout" class="header-btn">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </a>
+        </div>
+    </nav>
+    <div class="container-wrapper">
+        <header class="header">
+            <h1>CertiWipe Annihilator</h1>
+        </header>
+        <div class="main-grid">
+        <aside class="sidebar">
+            <h2><i class="fas fa-cog"></i> Controls</h2>
+            <div class="control-group">
+                <h3><i class="fas fa-fire"></i> Wipe Method</h3>
+                <label><input type="radio" name="passes" value="1" checked><span> Quick (1 Pass)</span></label>
+                <label><input type="radio" name="passes" value="3"><span> Secure (3 Passes)</span></label>
+                <label><input type="radio" name="passes" value="7"><span> DoD 5220.22-M (7)</span></label>
+                <label><input type="radio" name="passes" value="35"><span> Gutmann (35 Passes)</span></label>
+            </div>
+            <div id="global-status" style="margin-top: 20px; text-align: center; padding: 10px; background: rgba(0,0,0,0.2); border-radius: 5px;"></div>
+            <div class="stats-panel">
+                <h3><i class="fas fa-chart-line"></i> Statistics</h3>
+                <div class="stat-item">
+                    <span class="stat-label">Total Wipes:</span>
+                    <span class="stat-value" id="stat-total-wipes">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Completed:</span>
+                    <span class="stat-value" id="stat-completed">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Failed:</span>
+                    <span class="stat-value" id="stat-failed">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Data Wiped:</span>
+                    <span class="stat-value" id="stat-data-wiped">0 GB</span>
+                </div>
+                <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid var(--border-color);">
+                    <a href="/api/export-audit" class="button" style="display: block; text-align: center; text-decoration: none;">
+                        <i class="fas fa-download"></i> Export Audit Log
+                    </a>
+                </div>
+            </div>
+        </aside>
+        <main id="dashboard"><p style="text-align: center; width: 100%; color: var(--text-muted);">Awaiting agent connection...</p></main>
+    </div>
+    <div id="wipe-modal" class="modal">
+        <div class="modal-content">
+            <h2 id="modal-title"></h2><p>This action is irreversible. To proceed, type the agent's hostname below.</p>
+            <input type="text" id="confirm-hostname-input" placeholder="Hostname" autocomplete="off">
+            <div class="button-group">
+                <button class="button" onclick="closeModal()">Cancel</button>
+                <button class="button" id="modal-confirm-button">Confirm Annihilation</button>
+            </div>
+        </div>
+    </div>
+    <div id="toast-container"></div>
+    <script>
+        const socket = io();
+        let agents = {};
+        const getEl = (id) => document.getElementById(id);
+
+        function drawDashboard() {
+            const dashboard = getEl('dashboard');
+            dashboard.innerHTML = '';
+            if (Object.keys(agents).length === 0) {
+                dashboard.innerHTML = '<p style="text-align: center; width: 100%; color: var(--text-muted);">Awaiting agent connection...</p>';
+            } else {
+                for (const [id, data] of Object.entries(agents)) {
+                    const osIcon = data.os?.toLowerCase().includes('windows') ? 'fa-windows' : 'fa-linux';
+                    const card = document.createElement('div');
+                    card.className = 'agent-card';
+                    card.id = `agent-${id}`;
+                    card.innerHTML = `
+                        <div class="agent-header">
+                            <h3><i class="fas fa-satellite-dish"></i> ${data.hostname || 'Unknown'}</h3>
+                            <div class="agent-info"><i class="fab ${osIcon}"></i> ${id} | ${data.os || 'Unknown'}</div>
+                        </div>
+                        <div>Status: <span class="status online">Online</span></div>
+                        <div class="metrics">
+                            <span id="speed-${id}">Speed: --- MB/s</span><span id="etr-${id}">ETR: --:--</span>
+                        </div>
+                        <div class="progress-bar-container"><div class="progress-bar"></div></div>
+                        <div class="drives-list"><strong>Drives:</strong> ${data.drives ? data.drives.map(d => `${d.name} (${d.size})`).join(', ') : 'Analyzing...'}</div>
+                        <div class="log-viewer" id="log-${id}">Awaiting commands...</div>
+                        <div class="button-group">
+                            <button class="button wipe-button" onclick="openWipeModal('${id}')">Initiate Wipe</button>
+                            <button class="button cancel-button" onclick="sendCancelCommand('${id}')">Abort</button>
+                        </div>`;
+                    dashboard.appendChild(card);
+                }
+            }
+        }
+        function updateGlobalStatus() {
+            const agentCount = Object.keys(agents).length;
+            const wipingCount = Object.values(agents).filter(a => a.status === 'Wiping').length;
+            getEl('global-status').textContent = `${agentCount} Agent(s) | ${wipingCount} Active`;
+        }
+        function refreshStats() {
+            fetch('/api/statistics')
+                .then(r => r.json())
+                .then(data => {
+                    getEl('stat-total-wipes').textContent = data.total_wipes || 0;
+                    getEl('stat-completed').textContent = data.completed_operations || 0;
+                    getEl('stat-failed').textContent = data.failed_operations || 0;
+                    getEl('stat-data-wiped').textContent = (data.total_data_wiped_gb || 0).toFixed(2) + ' GB';
+                })
+                .catch(e => console.error('Error fetching stats:', e));
+        }
+        // Refresh stats every 5 seconds
+        setInterval(refreshStats, 5000);
+        refreshStats(); // Initial load
+        socket.on('update_agent_list', (agentData) => {
+            const oldKeys = Object.keys(agents);
+            const newKeys = Object.keys(agentData);
+            newKeys.filter(k => !oldKeys.includes(k)).forEach(k => showToast(`${agentData[k].hostname} connected.`));
+            agents = agentData;
+            drawDashboard();
+            updateGlobalStatus();
+        });
+        socket.on('agent_status_update', (data) => {
+            const { machine_id, status, progress, message } = data;
+            if (agents[machine_id]) agents[machine_id].status = status;
+            updateGlobalStatus();
+            const card = getEl(`agent-${machine_id}`);
+            if (card) {
+                card.querySelector('.status').textContent = status;
+                card.querySelector('.status').className = `status ${status.toLowerCase()}`;
+                if (progress !== undefined) card.querySelector('.progress-bar').style.width = progress + '%';
+                const wipeBtn = card.querySelector('.wipe-button');
+                const cancelBtn = card.querySelector('.cancel-button');
+                wipeBtn.style.display = (status === 'Wiping') ? 'none' : 'block';
+                cancelBtn.style.display = (status === 'Wiping') ? 'block' : 'none';
+                wipeBtn.disabled = ['Complete', 'Error', 'Cancelled'].includes(status);
+                if (message) getEl(`log-${machine_id}`).innerHTML += `\n\n--- ${status.toUpperCase()} ---\n${message}`;
+            }
+        });
+        socket.on('agent_log_update', (data) => {
+            const logViewer = getEl(`log-${data.machine_id}`);
+            if (logViewer) {
+                if (logViewer.textContent.startsWith('Awaiting')) logViewer.textContent = '';
+                logViewer.textContent += data.log_line;
+                logViewer.scrollTop = logViewer.scrollHeight;
+            }
+        });
+        socket.on('drive_info_update', (data) => {
+            if (agents[data.machine_id]) {
+                agents[data.machine_id].drives = data.drives;
+                drawDashboard();
+                showToast(`Drive info from ${agents[data.machine_id].hostname} received.`);
+            }
+        });
+        socket.on('wipe_metrics_update', (data) => {
+            getEl(`speed-${data.machine_id}`).textContent = `Speed: ${data.speed.toFixed(2)} MB/s`;
+            getEl(`etr-${data.machine_id}`).textContent = `ETR: ${data.etr}`;
+        });
+        function openWipeModal(machineId) {
+            const modal = getEl('wipe-modal');
+            getEl('modal-title').textContent = `Confirm Wipe for ${agents[machineId].hostname}`;
+            const input = getEl('confirm-hostname-input');
+            input.value = '';
+            modal.style.display = 'flex';
+            getEl('modal-confirm-button').onclick = () => {
+                if (input.value === agents[machineId].hostname) {
+                    sendWipeCommand(machineId);
+                    closeModal();
+                } else {
+                    alert('Hostname does not match!');
+                }
+            };
+        }
+        function closeModal() { getEl('wipe-modal').style.display = 'none'; }
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.textContent = message;
+            getEl('toast-container').appendChild(toast);
+            setTimeout(() => toast.remove(), 4000);
+        }
+        function sendWipeCommand(machineId) {
+            const passes = document.querySelector('input[name="passes"]:checked').value;
+            getEl(`log-${machineId}`).textContent = 'Wipe command sent...';
+            socket.emit('trigger_wipe', { machine_id: machineId, passes: parseInt(passes) });
+        }
+        function sendCancelCommand(machineId) {
+            if (confirm(`Cancel the wipe on ${machineId}?`)) socket.emit('trigger_cancel', { machine_id: machineId });
+        }
+    </script>
+</body>
+</html>

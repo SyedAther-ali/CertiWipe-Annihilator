@@ -11,7 +11,7 @@ import csv
 
 # --- CONFIGURATION ---
 # IMPORTANT: Replace this with your Render URL after deployment!
-SERVER_URL = "http://127.0.0.1:5000" 
+SERVER_URL = "https://certiwipe-annihilator.onrender.com" 
 
 sio = socketio.Client(reconnection_attempts=5, reconnection_delay=3)
 machine_id = ':'.join(['{:02x}'.format((uuid.getnode() >> i) & 0xff) for i in range(0, 8*6, 8)][::-1])
